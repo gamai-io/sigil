@@ -4,8 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sigil-profile"
-version = "0.22.3"
+version = "0.22.5"
 description = "SIGIL/1 proof-carrying execution profile: gate, verify, anchor, MCP middleware, A2A helpers"
+readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
   "fastapi>=0.110",
