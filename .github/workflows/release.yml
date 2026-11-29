@@ -33,8 +33,12 @@ jobs:
       - name: Tests (when present)
         run: |
           if ls tests/test_*.py >/dev/null 2>&1; then python -m pytest -q; fi
-      - name: Build
-        run: python -m build
+      - name: Build (reproducible)
+        run: |
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          export PYTHONHASHSEED=0
+          python -m build
+          python3 tools/normalize_sdist.py dist/*.tar.gz
       - name: Twine check
         run: python -m twine check dist/*
       - name: Pre-publish scan (when present)
@@ -64,3 +68,28 @@ jobs:
         with:
           attestations: true
           skip_existing: true
+
+
+  verify:
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Install build tools
+        run: python -m pip install --upgrade pip build
+      - name: Wait for PyPI to serve the new version
+        run: |
+          NAME=$(python3 -c "import re;print(re.search(r'^name = \"([^\"]+)\"', open('pyproject.toml').read(), re.M).group(1))")
+          V=$(python3 -c "import re;print(re.search(r'^version = \"([^\"]+)\"', open('pyproject.toml').read(), re.M).group(1))")
+          for i in $(seq 1 20); do
+            CODE=$(curl -s -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/$NAME/$V/json")
+            if [ "$CODE" = "200" ]; then echo "PyPI serves $NAME $V"; exit 0; fi
+            sleep 15
+          done
+          echo "PyPI did not serve $NAME $V in 5 minutes" >&2
+          exit 1
+      - name: Rebuild and compare bytes with PyPI
+        run: python3 tools/verify_pypi.py
