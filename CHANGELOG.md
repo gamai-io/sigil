@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.8 — 2026-11-29
+
+- Documentation only: removed the older one-line stack sentence that the shared block replaces, so the PyPI page shows one list instead of two.
+
 ## 0.22.7 — 2026-11-29
 
 - Documentation only: the README now carries the same stack block as every other package in the set (the list had drifted into three versions). No code change.
