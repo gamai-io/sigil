@@ -170,14 +170,17 @@ There are two honest, separately reported suites:
 
 | Command | What it runs | Needs | Result CI reproduces |
 |---|---|---|---|
-| `pytest -q tests/ --ignore=tests/test_conformance_stack.py` | 7 unit tests + `run_offline()` | nothing (temp dir) | **8 passed** (7 unit + 1 offline test); CI matrix runs it on 3.10 and 3.12 |
+| `pytest -q tests/ --ignore=tests/test_conformance_stack.py` | 14 unit tests + `run_offline()` | nothing (temp dir) | **15 passed** (6 approval-identity, 7 strict-receipt, 1 offline round-trip, 1 version); CI matrix runs it on 3.10 and 3.12 |
 | `python -m sigil.conformance --offline` | 12 library checks `O1`–`O12` | nothing (temp dir) | **12/12 passed** |
 | `sigil-vectors` | 13 fixed vectors | nothing | **13/13 passed** |
 | `pytest -q tests/test_conformance_stack.py -s` | stack checks `1`–`49` | gate/verify/anchor/KMS/replica/3 lease witnesses/MCP middleware/A2A/context gateway | **46 passed, 0 failed, 3 skipped** of 49 (~60 s, Python 3.12) |
 
-Measured on 2026-11-26 with Python 3.12.3, Linux x86_64, in a fresh clone
-(`SIGIL_CI_PORT_BASE=18300` was used locally because a host service already
-held :18100; CI uses the defaults). The 3.10 leg is the CI matrix only — it was
+Measured on 2026-12-01 with Python 3.12.3, Linux x86_64, in a fresh clone
+(`SIGIL_CI_PORT_BASE=18200` was used locally because this host already runs the
+gate/verify/anchor/KMS services on :18100-:18114; CI uses the defaults). On a host
+where those ports are busy the stack check fails with `address already in use`,
+which is an environment collision, not a conformance failure — the same run with a
+free port base reports 46/46 passed, 0 failed, 3 skipped. The 3.10 leg is the CI matrix only — it was
 not re-run on the machine where these numbers were taken. The stack job
 generates all Ed25519/P-256 keys, control/approver/lease tokens and a
 throw-away RFC3161 TSA certificate in the job — **no repository secrets and no

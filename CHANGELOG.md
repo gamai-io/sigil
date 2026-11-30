@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.22.11 — 2026-12-01 (documentation)
+
+- The test table said the unit suite was **8 passed** ("7 unit + 1 offline"); it collects **15** (6
+  approval-identity, 7 strict-receipt, 1 version, 1 offline round-trip). Re-measured today: 15 passed, offline
+  conformance 12/12, vectors 13/13, stack 46/46 passed with 3 documented skips.
+- The stack row is honest about its host requirement: on a machine where :18100-:18114 are occupied the same test
+  fails with `address already in use`, which is why the measurement names `SIGIL_CI_PORT_BASE`.
+
 ## 0.22.10 — 2026-11-30
 
 - **PyPI metadata was empty**: no `license`, no project URLs, no classifiers, on the only package of the eight
