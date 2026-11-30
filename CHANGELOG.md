@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.22.10 — 2026-11-30
+
+- **PyPI metadata was empty**: no `license`, no project URLs, no classifiers, on the only package of the eight
+  with none. A buyer could not see the license or the repository from the package page. Added: PEP 639
+  `license = "Apache-2.0"` with `LICENSE` shipped, Homepage/Repository/Issues, and five classifiers.
+- No code change.
+
 ## 0.22.8 — 2026-11-29
 
 - Documentation only: removed the older one-line stack sentence that the shared block replaces, so the PyPI page shows one list instead of two.

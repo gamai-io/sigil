@@ -1,5 +1,5 @@
 """SIGIL/1 — proof-carrying execution profile (lab reference implementation)."""
 from .client import SigilClient, SigilError
 
-__version__ = "0.22.9"
+__version__ = "0.22.10"
 __all__ = ["SigilClient", "SigilError", "__version__"]
