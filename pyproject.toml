@@ -13,16 +13,11 @@ license-files = ["LICENSE"]
 authors = [{name = "Renato Šuster", email = "renato@gamatrade.ba"}]
 classifiers = [
   "Programming Language :: Python :: 3",
-  "License :: OSI Approved :: Apache Software License",
   "Operating System :: OS Independent",
   "Topic :: Security",
   "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 
-[project.urls]
-Homepage = "https://github.com/gamai-io/sigil"
-Repository = "https://github.com/gamai-io/sigil"
-Issues = "https://github.com/gamai-io/sigil/issues"
 dependencies = [
   "fastapi>=0.110",
   "uvicorn>=0.30",
@@ -31,6 +26,11 @@ dependencies = [
   "cryptography>=42",
   "jsonschema>=4",
 ]
+
+[project.urls]
+Homepage = "https://github.com/gamai-io/sigil"
+Repository = "https://github.com/gamai-io/sigil"
+Issues = "https://github.com/gamai-io/sigil/issues"
 
 [project.optional-dependencies]
 a2a = ["a2a-sdk"]
