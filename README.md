@@ -27,7 +27,7 @@
 
 # SIGIL/1 — Proof-Carrying Execution for AI Agents
 
-> **ProofGate Runtime v0.1** is the local claim/receipt core: [`proofgate-runtime`](https://github.com/gamai-io/proofgate-runtime). SIGIL remains the grant/anchor/MCP middleware service.
+> **`proofgate-runtime`** is the local claim/receipt core: [`proofgate-runtime`](https://github.com/gamai-io/proofgate-runtime). SIGIL remains the grant/anchor/MCP middleware service. **A receipt attests the result the executor returned; SIGIL cannot tell a true result from a fabricated one.**
 
 SIGIL/1 is a **profile over existing transports** (MCP, A2A, HTTP), not a new wire protocol.
 It makes every consequential agent action answerable with a verifiable receipt:
@@ -115,6 +115,12 @@ CI runs the same build and smoke test in the `docker` job (5-minute cap).
 Deployment details: `deploy/PRODUCTION.md`.
 
 ## Security model (what it does and does not do)
+
+**Where this sits in the standards.** The profile targets the MCP authorization requirements
+(`modelcontextprotocol.io/specification/2026-07-28/basic/authorization`: audience binding, no token passthrough)
+and the A2A guidance on agent-card signing (`a2a-protocol.org`). It is a receipt/anchor layer over those
+protocols, not a conformance suite for them: no MCP or A2A conformance report is shipped here.
+
 
 - **Does**: canonical JSON (RFC 8785), Ed25519 signatures, hash-chained receipts,
   idempotency keys, lease fencing, quorum witnesses, replay rejection,
@@ -249,6 +255,6 @@ Two specs are included:
 Apache-2.0. See `LICENSE`.
 ## Sold on its own, or inside the suite? (asked on AI Lounge, 24 Nov 2026)
 
-Both, deliberately: receipts are the unit a customer can adopt alone (a verifier is 30 lines), while
+Both, deliberately: receipts are the unit a customer can adopt alone `sigil/verify.py` is ~100 lines and re-derives every check locally, while
 the fleet audit is what they buy once the receipts exist. Selling only the suite would hide the one
 artefact that proves the claim; selling only receipts leaves the replay and the audit unsold.

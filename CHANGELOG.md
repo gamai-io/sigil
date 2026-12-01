@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.22.12 — 2026-12-01 (claims)
+
+- `README.md` said "a verifier is 30 lines"; `sigil/verify.py` is 102. The sentence now points at the file.
+- "Security model" now states the boundary: a receipt attests the result the executor returned, and SIGIL cannot
+  tell a true result from a fabricated one.
+- It also names the MCP authorization spec (2026-07-28) and the A2A card-signing guidance it profiles, and says
+  that no MCP/A2A conformance report is shipped — a mapping, not a certification.
+- The stack line no longer hard-codes a proofgate version.
+
 ## 0.22.11 — 2026-12-01 (documentation)
 
 - The test table said the unit suite was **8 passed** ("7 unit + 1 offline"); it collects **15** (6
