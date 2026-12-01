@@ -28,9 +28,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/gamai-io/sigil"
-Repository = "https://github.com/gamai-io/sigil"
-Issues = "https://github.com/gamai-io/sigil/issues"
+Homepage = "https://github.com/gamai-io/sigil-profile"
+Repository = "https://github.com/gamai-io/sigil-profile"
+Issues = "https://github.com/gamai-io/sigil-profile/issues"
 
 [project.optional-dependencies]
 a2a = ["a2a-sdk"]
