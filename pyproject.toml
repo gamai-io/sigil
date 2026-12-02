@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sigil-profile"
-version = "0.22.12"
+version = "0.22.13"
 description = "SIGIL/1 proof-carrying execution profile: gate, verify, anchor, MCP middleware, A2A helpers"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -31,6 +31,10 @@ dependencies = [
 Homepage = "https://github.com/gamai-io/sigil-profile"
 Repository = "https://github.com/gamai-io/sigil-profile"
 Issues = "https://github.com/gamai-io/sigil-profile/issues"
+
+Writing = "https://dev.to/renatoschustdot"
+X = "https://x.com/gamai_io"
+Site = "https://gamai.io"
 
 [project.optional-dependencies]
 a2a = ["a2a-sdk"]

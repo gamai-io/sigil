@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.13 — 2026-12-03
+
+- Metadata only: PyPI project links now include the writing (dev.to), X and the site.
+  No code change; numbers identical to 0.22.12. Published through the API-token workflow, so this
+  version carries no PEP 740 attestation; 0.22.12 remains the attested build.
+
 ## 0.22.12 — 2026-12-01 (claims)
 
 - `README.md` said "a verifier is 30 lines"; `sigil/verify.py` is 102. The sentence now points at the file.
