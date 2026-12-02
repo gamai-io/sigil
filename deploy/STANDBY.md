@@ -1,6 +1,6 @@
 # SIGIL read-only standby (Oracle)
 
-- Host: Oracle, `ubuntu@127.0.0.1`
+- Host: standby node (address not published)
 - Path: `/opt/sigil-replica`
 - Source: `https://gamai.io:19443/gate`
 - Timer: `sigil-replica.timer` (every 5 minutes)
