@@ -1,8 +1,8 @@
 name: release
 
 on:
-  push:
-    tags: ["v*"]
+  # tag trigger removed 2026-12-03: the PyPI trusted publisher for this project does not match this
+  # workflow; releases go through gamai-io/gama-mandate publish-external (token) meanwhile.
   workflow_dispatch:
 
 permissions:
