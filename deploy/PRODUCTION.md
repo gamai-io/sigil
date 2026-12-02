@@ -68,9 +68,9 @@ instance.
 - The TLS private key is `runtime/tls/privkey.pem` (`0600`, owner `65534`).
 - Back up `runtime/keys` separately, encrypted and offline. The regular backup script
   deliberately excludes private keys.
-Current encrypted key backup (24.10.2026): Linux3 data disk
+Current encrypted key backup: offline media (location not published)
 `/media/renato/sanjin/SIGIL/` (archive + SHA-256 + manifest). The GPG private key is in
-`/home/renato/.gnupg-sigil` on the Linux3 root disk, not on the data disk. This is
+a dedicated key directory on an offline machine (path not published). This is
 encrypted-at-rest and on a separate machine/disk, but not air-gapped; keep a USB/offsite
 copy when available.
 
@@ -115,7 +115,7 @@ unit and the rehearsal temp directory is removed by trap.
 
 ## Read-only standby
 
-A verified read-only replica runs on Oracle (`deploy/STANDBY.md`): it pulls receipts,
+A verified read-only replica runs on a separate host (`deploy/STANDBY.md`): it pulls receipts,
 re-verifies hashes and signatures every 5 minutes, and keeps the last valid chain locally.
 It is not write HA and does not fail over automatically.
 
@@ -125,7 +125,7 @@ It is not write HA and does not fail over automatically.
 - Control/approver/KMS tokens rotated on 24.10.2026; clients must use the new
   `runtime/keys/control_token` / `approver_token`.
 - Current encrypted key backup: `sigil-keys-prod-20261024T181449Z.tar.gz.gpg` on
-  Linux3 (`/media/renato/sanjin/SIGIL`), SHA-256 `1975cfb1…`.
+  an external disk (path not published), SHA-256 `1975cfb1…`.
 - Read-only standby on Oracle re-synced and valid.
 
 ## Recovery material
