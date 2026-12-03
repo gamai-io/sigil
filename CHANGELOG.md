@@ -10,9 +10,10 @@
 - Quorum lease client no longer drops a still-valid writer lease when one renew attempt
   fails: renewal/acquire run in parallel with a per-witness timeout bounded by the lease
   TTL, and `require()` asks for **Q valid tokens** instead of requiring all N to be fresh.
-  This removed the intermittent `E_LEASE_LOST` 503s the stack conformance suite hit on
-  checks 19, 37–39 (measured: three consecutive `pytest tests/test_conformance_stack.py`
-  runs, 46/46 passed, 3 documented skips).
+  On its own this was not enough: three consecutive stack runs passed, then the fourth
+  failed again on checks 38–39, which is how the threshold bug above surfaced. With both
+  changes in place, five consecutive `pytest tests/test_conformance_stack.py` runs each
+  reported 46/46 passed, 3 documented skips, and the full suite 18 passed.
 - `sigil.a2a.record_echo` retries a 503 (lease being re-established) up to 3 times instead of
   silently returning no receipt.
 - Single-witness `Lease` keeps its token until the signed expiry, same reasoning.
