@@ -48,7 +48,11 @@ class Lease:
                            "holder": self.holder, "ttl_ms": self.ttl_ms},
                            headers={"X-SIGIL-Token": self._token()}, timeout=10)
             if r.status_code != 200:
-                with self._lock: self._tok = None
+                with self._lock:
+                    # A failed renew does not invalidate a token that is still
+                    # inside its signed window; the loop reacquires on expiry.
+                    if self._expires <= C.now_ms() + 500:
+                        self._tok = None
                 return False
             nt = r.json()["lease"]
             if not self._verify(nt): return False

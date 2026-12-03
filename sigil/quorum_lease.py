@@ -1,8 +1,18 @@
-"""Quorum lease client: acquire/renew a writer lease from N witnesses, require Q."""
+"""Quorum lease client: acquire/renew a writer lease from N witnesses, require Q.
+
+Safety: a token is only used while the witness-signed ``not_after`` says it is
+still valid (with a 500 ms margin). Liveness: a failed *renew* does not throw
+away tokens that are still inside their signed window — a single slow or
+restarted witness must not turn a healthy quorum lease into a hard 503. The
+quorum is re-established on the next loop iteration (refresh + acquire).
+"""
 from __future__ import annotations
+import concurrent.futures as _cf
 import threading, time
 import httpx
 from . import common as C
+
+MARGIN_MS = 500
 
 class QuorumLeaseLost(RuntimeError):
     pass
@@ -16,6 +26,7 @@ class QuorumLease:
         self._tokens: list[tuple[str, dict]] = []
         self._lock = threading.Lock(); self._stop = False; self._thread = None
 
+    # -- helpers ------------------------------------------------------------
     def _token(self):
         try: return open(self.token_file).read().strip()
         except Exception: return ""
@@ -24,53 +35,79 @@ class QuorumLease:
         core = {k: v for k, v in tok.items() if k != "sig"}
         return C.verify_sig(core, tok.get("sig", {}), self.pub_path)
 
+    def _timeout(self) -> float:
+        # A single witness call must never eat the whole lease TTL.
+        return max(0.5, min(2.0, self.ttl_ms / 3000.0))
+
     def _post(self, url, path, body):
         try:
-            r = httpx.post(url + path, json=body, headers={"X-SIGIL-Token": self._token()}, timeout=5)
-            return r
+            return httpx.post(url + path, json=body,
+                              headers={"X-SIGIL-Token": self._token()},
+                              timeout=self._timeout())
         except Exception:
             return None
 
+    @staticmethod
+    def _usable(toks: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
+        now = C.now_ms()
+        return [(u, t) for (u, t) in toks if t.get("not_after", 0) > now + MARGIN_MS]
+
+    def _parallel(self, path: str, build, toks):
+        if not toks:
+            return []
+        with _cf.ThreadPoolExecutor(max_workers=len(toks)) as ex:
+            return list(ex.map(lambda item: self._one(path, build, item), toks))
+
+    def _one(self, path: str, build, item):
+        url, old = item
+        r = self._post(url, path, build(old))
+        if r is None or r.status_code != 200:
+            return None
+        try:
+            tok = r.json()["lease"]
+        except Exception:
+            return None
+        return (url, tok) if self._verify(tok) else None
+
+    # -- protocol -----------------------------------------------------------
     def acquire(self) -> bool:
-        got = []
-        for u in self.urls:
-            r = self._post(u, "/acquire", {"holder": self.holder, "ttl_ms": self.ttl_ms})
-            if r is not None and r.status_code == 200:
-                tok = r.json()["lease"]
-                if self._verify(tok): got.append((u, tok))
-        if len(got) < self.quorum:
-            for u, tok in got:
-                self._post(u, "/release", {"lease_id": tok["lease_id"]})
-            with self._lock: self._tokens = []
+        items = [(u, None) for u in self.urls]
+        got = [g for g in self._parallel(
+            "/acquire", lambda _t: {"holder": self.holder, "ttl_ms": self.ttl_ms}, items) if g]
+        with self._lock:
+            if len(got) >= self.quorum:
+                self._tokens = got
+                return True
+            # Keep whatever is still inside its signed window; the loop retries.
+            self._tokens = self._usable(self._tokens)
             return False
-        with self._lock: self._tokens = got
-        return True
 
     def renew(self) -> bool:
         with self._lock: toks = list(self._tokens)
         if not toks: return False
-        got = []
-        for u, tok in toks:
-            r = self._post(u, "/renew", {"lease_id": tok["lease_id"], "holder": self.holder, "ttl_ms": self.ttl_ms})
-            if r is not None and r.status_code == 200:
-                nt = r.json()["lease"]
-                if self._verify(nt): got.append((u, nt))
-        if len(got) < self.quorum:
-            with self._lock: self._tokens = []
+        got = [g for g in self._parallel(
+            "/renew", lambda t: {"lease_id": t["lease_id"], "holder": self.holder,
+                                 "ttl_ms": self.ttl_ms}, toks) if g]
+        with self._lock:
+            if len(got) >= self.quorum:
+                self._tokens = got
+                return True
+            fresh = {u for u, _ in got}
+            merged = got + [(u, t) for (u, t) in self._usable(self._tokens) if u not in fresh]
+            self._tokens = merged
             return False
-        with self._lock: self._tokens = got
-        return True
 
     def _loop(self):
         while not self._stop:
             with self._lock:
-                toks = list(self._tokens)
-            if not toks:
+                toks = self._usable(self._tokens)
+                self._tokens = toks
+            if len(toks) < self.quorum:
                 self.acquire()
             else:
                 exp = min(t.get("not_after", 0) for _, t in toks)
-                if exp - C.now_ms() < 1500 and not self.renew():
-                    self.acquire()
+                if exp - C.now_ms() < 1500:
+                    self.renew()
             time.sleep(self.renew_ms / 1000)
 
     def start(self, sync: bool = True):
@@ -85,14 +122,13 @@ class QuorumLease:
 
     def valid(self) -> bool:
         with self._lock:
-            toks = list(self._tokens)
-        if len(toks) < self.quorum: return False
-        return all(t.get("not_after", 0) > C.now_ms() + 500 for _, t in toks)
+            return len(self._usable(self._tokens)) >= self.quorum
 
     def require(self) -> dict:
         with self._lock:
-            toks = list(self._tokens)
-        if len(toks) < self.quorum or not all(t.get("not_after", 0) > C.now_ms() + 500 for _, t in toks):
+            toks = self._usable(self._tokens)
+            self._tokens = toks
+        if len(toks) < self.quorum:
             raise QuorumLeaseLost("quorum lease lost")
         fence = max(t.get("fencing_token", 0) for _, t in toks)
         return {"holder": self.holder, "fencing_token": fence,

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.22.14 — 2026-12-03
+
+- Quorum lease client no longer drops a still-valid writer lease when one renew attempt
+  fails: renewal/acquire run in parallel with a per-witness timeout bounded by the lease
+  TTL, and `require()` asks for **Q valid tokens** instead of requiring all N to be fresh.
+  This removed the intermittent `E_LEASE_LOST` 503s the stack conformance suite hit on
+  checks 19, 37–39 (measured: three consecutive `pytest tests/test_conformance_stack.py`
+  runs, 46/46 passed, 3 documented skips).
+- `sigil.a2a.record_echo` retries a 503 (lease being re-established) up to 3 times instead of
+  silently returning no receipt.
+- Single-witness `Lease` keeps its token until the signed expiry, same reasoning.
+
 ## 0.22.13 — 2026-12-03
 
 - Metadata only: PyPI project links now include the writing (dev.to), X and the site.

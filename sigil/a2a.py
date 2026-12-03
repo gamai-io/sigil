@@ -1,6 +1,6 @@
 """A2A (Agent2Agent) helpers for the SIGIL/1 profile."""
 from __future__ import annotations
-import hashlib, json, os, uuid
+import hashlib, json, os, time, uuid
 import httpx
 
 EXTENSION_URI = "https://sigil.dev/1"
@@ -23,22 +23,32 @@ def record_echo(gate_url: str, text: str, message_id: str) -> dict | None:
     intent = {"id": str(uuid.uuid4()), "op": "echo", "args": {"text": text},
               "contract": {"id": "a2a/echo/v1", "version": "1"},
               "determinism": {"mode": "seeded"}}
-    try:
-        with httpx.Client(timeout=10) as c:
-            g = c.post(gate_url + "/grant", json={
-                "intent": intent, "capabilities": [{"id": "echo", "constraints": {}}]},
-                headers=_gate_headers()).json()["grant"]
-            digest = hashlib.sha256(json.dumps({"text": f"echo:{text}"}, sort_keys=True,
-                                               separators=(",", ":")).encode()).hexdigest()
-            rec = c.post(gate_url + "/record", json={
-                "intent": intent, "grant": g, "idem_key": "a2a:" + message_id,
-                "result": {"text": f"echo:{text}"},
-                "effects": [{"kind": "a2a.message", "target": "echo", "result_digest": digest}],
-                "executor": {"kind": "a2a", "id": "echo", "version": "1.0", "sandbox": "docker"},
-            }, headers=_gate_headers()).json()
-        return rec if "receipt" in rec else None
-    except Exception:
-        return None
+    digest = hashlib.sha256(json.dumps({"text": f"echo:{text}"}, sort_keys=True,
+                                       separators=(",", ":")).encode()).hexdigest()
+    body = {
+        "intent": intent, "idem_key": "a2a:" + message_id,
+        "result": {"text": f"echo:{text}"},
+        "effects": [{"kind": "a2a.message", "target": "echo", "result_digest": digest}],
+        "executor": {"kind": "a2a", "id": "echo", "version": "1.0", "sandbox": "docker"},
+    }
+    # The gate answers 503 while its writer lease is being re-established; a
+    # short bounded retry keeps a transient lease blip from dropping a receipt.
+    for attempt in range(3):
+        try:
+            with httpx.Client(timeout=10) as c:
+                g = c.post(gate_url + "/grant", json={
+                    "intent": intent, "capabilities": [{"id": "echo", "constraints": {}}]},
+                    headers=_gate_headers()).json()["grant"]
+                r = c.post(gate_url + "/record", json={**body, "grant": g},
+                           headers=_gate_headers())
+            if r.status_code == 503 and attempt < 2:
+                time.sleep(0.3 * (attempt + 1))
+                continue
+            rec = r.json()
+            return rec if "receipt" in rec else None
+        except Exception:
+            return None
+    return None
 
 def attach_receipt(message, rec: dict) -> bool:
     """Attach SIGIL metadata to an A2A protobuf Message or a dict."""
