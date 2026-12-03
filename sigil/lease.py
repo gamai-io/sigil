@@ -3,6 +3,7 @@ from __future__ import annotations
 import os, threading, time
 import httpx
 from . import common as C
+from .quorum_lease import renew_threshold
 
 class LeaseLost(RuntimeError):
     pass
@@ -12,6 +13,7 @@ class Lease:
                  ttl_ms: int = 6000, renew_ms: int = 2000):
         self.url = url.rstrip("/"); self.token_file = token_file; self.holder = holder
         self.pub_path = pub_path; self.ttl_ms = ttl_ms; self.renew_ms = renew_ms
+        self._threshold = renew_threshold(ttl_ms, renew_ms)
         self._tok = None; self._fencing = 0; self._expires = 0
         self._lock = threading.Lock(); self._stop = False; self._thread = None
 
@@ -66,8 +68,9 @@ class Lease:
                 exp = self._expires
             if not exp:
                 self.acquire()
-            elif exp - C.now_ms() < 1500 and not self.renew():
-                self.acquire()
+            elif exp - C.now_ms() < self._threshold:
+                if not self.renew():
+                    self.acquire()
             time.sleep(self.renew_ms / 1000)
 
     def start(self, sync: bool = True) -> bool:

@@ -2,6 +2,11 @@
 
 ## 0.22.14 — 2026-12-03
 
+- The lease loop renewed only when fewer than 1500 ms remained, but it wakes every 2000 ms:
+  with the default ttl=6000 the tick at t=4 s saw 2000 ms left and skipped the renew, so the
+  token expired before the next tick and the gate answered `E_LEASE_LOST` for a short window.
+  The threshold is now `max(renew_ms, ttl - 1.5*renew_ms)` and is covered by
+  `tests/test_lease_renewal.py`.
 - Quorum lease client no longer drops a still-valid writer lease when one renew attempt
   fails: renewal/acquire run in parallel with a per-witness timeout bounded by the lease
   TTL, and `require()` asks for **Q valid tokens** instead of requiring all N to be fresh.

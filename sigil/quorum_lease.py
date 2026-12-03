@@ -14,6 +14,16 @@ from . import common as C
 
 MARGIN_MS = 500
 
+def renew_threshold(ttl_ms: int, renew_ms: int) -> int:
+    """Remaining-TTL at which the loop must renew, in ms.
+
+    The loop only looks every ``renew_ms``; the threshold has to be crossed on a
+    tick that still has time left, otherwise the token expires during the gap.
+    With the old fixed 1500 ms and ttl=6000/renew=2000 the tick at t=4 s saw
+    2000 ms left, skipped the renew, and the next tick found an expired token.
+    """
+    return max(renew_ms, ttl_ms - int(renew_ms * 1.5))
+
 class QuorumLeaseLost(RuntimeError):
     pass
 
@@ -23,6 +33,7 @@ class QuorumLease:
         self.urls = [u.rstrip("/") for u in urls if u.strip()]
         self.token_file = token_file; self.holder = holder; self.pub_path = pub_path
         self.quorum = quorum; self.ttl_ms = ttl_ms; self.renew_ms = renew_ms
+        self._threshold = renew_threshold(ttl_ms, renew_ms)
         self._tokens: list[tuple[str, dict]] = []
         self._lock = threading.Lock(); self._stop = False; self._thread = None
 
@@ -105,8 +116,12 @@ class QuorumLease:
             if len(toks) < self.quorum:
                 self.acquire()
             else:
+                # Renew on the first loop tick that leaves less than half the TTL.
+                # With renew_ms=2000 / ttl=6000 a 1500 ms threshold skips the tick
+                # at t=4 s (2000 ms left) and only tries at t=6 s, when the token
+                # has already expired -- a systematic 0-2 s hole every cycle.
                 exp = min(t.get("not_after", 0) for _, t in toks)
-                if exp - C.now_ms() < 1500:
+                if exp - C.now_ms() < self._threshold:
                     self.renew()
             time.sleep(self.renew_ms / 1000)
 

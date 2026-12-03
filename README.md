@@ -176,7 +176,7 @@ There are two honest, separately reported suites:
 
 | Command | What it runs | Needs | Result CI reproduces |
 |---|---|---|---|
-| `pytest -q tests/ --ignore=tests/test_conformance_stack.py` | 14 unit tests + `run_offline()` | nothing (temp dir) | **15 passed** (6 approval-identity, 7 strict-receipt, 1 offline round-trip, 1 version); CI matrix runs it on 3.10 and 3.12 |
+| `pytest -q tests/ --ignore=tests/test_conformance_stack.py` | 16 unit tests + `run_offline()` | nothing (temp dir) | **17 passed** (6 approval-identity, 7 strict-receipt, 2 lease-renewal, 1 offline round-trip, 1 version); CI matrix runs it on 3.10 and 3.12 |
 | `python -m sigil.conformance --offline` | 12 library checks `O1`–`O12` | nothing (temp dir) | **12/12 passed** |
 | `sigil-vectors` | 13 fixed vectors | nothing | **13/13 passed** |
 | `pytest -q tests/test_conformance_stack.py -s` | stack checks `1`–`49` | gate/verify/anchor/KMS/replica/3 lease witnesses/MCP middleware/A2A/context gateway | **46 passed, 0 failed, 3 skipped** of 49 (~60 s, Python 3.12) |
