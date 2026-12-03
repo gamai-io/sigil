@@ -68,8 +68,8 @@ instance.
 - The TLS private key is `runtime/tls/privkey.pem` (`0600`, owner `65534`).
 - Back up `runtime/keys` separately, encrypted and offline. The regular backup script
   deliberately excludes private keys.
-Current encrypted key backup: offline media (location not published)
-`/media/renato/sanjin/SIGIL/` (archive + SHA-256 + manifest). The GPG private key is in
+Current encrypted key backup: offline media (location and path not published; archive + SHA-256 +
+manifest). The GPG private key is in
 a dedicated key directory on an offline machine (path not published). This is
 encrypted-at-rest and on a separate machine/disk, but not air-gapped; keep a USB/offsite
 copy when available.
@@ -126,7 +126,7 @@ It is not write HA and does not fail over automatically.
   `runtime/keys/control_token` / `approver_token`.
 - Current encrypted key backup: `sigil-keys-prod-20261024T181449Z.tar.gz.gpg` on
   an external disk (path not published), SHA-256 `1975cfb1…`.
-- Read-only standby on Oracle re-synced and valid.
+- Read-only standby on a second host re-synced and valid.
 
 ## Recovery material
 
